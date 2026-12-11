@@ -77,6 +77,30 @@ chokidar
     });
 
 const app = express();
+
+// The CMS has no password, so it must only be reachable from this Mac.
+// It listens on the loopback addresses only (see app.listen below), and every
+// request must name this Mac as its host: that blocks other devices on the
+// same Wi-Fi and "DNS rebinding" pages. Changes (anything but GET/HEAD) must
+// also come from the CMS's own pages, so another website open in the browser
+// can't quietly save or publish.
+const LOCAL_HOSTS = new Set(['localhost', '127.0.0.1', '[::1]']);
+app.use((req, res, next) => {
+    const host = String(req.headers.host || '').replace(/:\d+$/, '').toLowerCase();
+    if (!LOCAL_HOSTS.has(host)) return res.status(403).send('The content manager only works on this Mac.');
+    if (req.method !== 'GET' && req.method !== 'HEAD') {
+        const origin = req.headers.origin;
+        const site = req.headers['sec-fetch-site'];
+        let fromHere = true;
+        if (origin) {
+            try { fromHere = LOCAL_HOSTS.has(new URL(origin).hostname.toLowerCase().replace(/^::1$/, '[::1]')); } catch { fromHere = false; }
+        }
+        if (site && site !== 'same-origin' && site !== 'none') fromHere = false;
+        if (!fromHere) return res.status(403).json({ error: 'Changes can only be made from the content manager itself.' });
+    }
+    next();
+});
+
 app.use(express.json());
 app.use('/api', createAdminApi(ROOT));
 app.use(express.static(ROOT));
@@ -185,9 +209,12 @@ function finishPull(restarting) {
     }
 }
 
-app.listen(PORT, () => {
-    console.log(`\nDaisy Nduta CMS running:`);
+// Loopback only (IPv4 and IPv6, since "localhost" can mean either): other
+// devices on the network can't connect. A Mac without IPv6 just skips ::1.
+app.listen(PORT, '127.0.0.1', () => {
+    console.log(`\nDaisy Nduta CMS running (this Mac only):`);
     console.log(`  Site preview   http://localhost:${PORT}/`);
     console.log(`  Edit content   http://localhost:${PORT}/admin/`);
     console.log(`  Publish        http://localhost:${PORT}/publish.html\n`);
 });
+app.listen(PORT, '::1').on('error', () => {});
