@@ -167,7 +167,7 @@ Hosting is GitHub Pages at the custom domain `daisynduta.com` (confirmed, `CNAME
 - Now: it listens on `127.0.0.1` and `::1` only; every request must have `localhost`/`127.0.0.1`/`[::1]` as its host (blocks other devices and DNS-rebinding pages); anything but GET/HEAD must come from the CMS's own pages (Origin + Sec-Fetch-Site), so another website open in the browser can't save or publish. Requests without those headers (scripts on this Mac) still pass.
 - Verified on port 8091: localhost and [::1] 200, the Mac's network address refused, fake Host 403, POST with another Origin or cross-site 403, same-origin POST passes, admin API 200; listens on 127.0.0.1 and [::1] only. Not verified: a real edit/upload/publish click-through in the browser, and Daisy's Mac (gets it on her next Publish/pull).
 - **Do not** change `app.listen` back to all interfaces; if phone editing is ever wanted it needs a password first.
-- Still open: `.claude/settings.local.json` is tracked in this repo (harmless contents, a list of allowed commands) and should be untracked and ignored.
+- Done the same day: `.claude/settings.local.json` untracked (kept on disk) and added to `.gitignore`.
 
 ## Open follow-ups (as of 2026-10-03)
 
